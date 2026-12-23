@@ -2,6 +2,8 @@
 	import Feed from '#lib/components/Feed.svelte';
 	import InstaFeed from '#lib/components/InstaFeed.svelte';
 	import Contact from '#lib/components/Contact.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { person, website } from '#lib/site.js';
 	import { fade } from 'svelte/transition';
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
@@ -9,10 +11,19 @@
 	let { posts, instaPosts } = $derived(data);
 </script>
 
+<Seo
+	title="Web Developer & Graphic Designer"
+	description="Chris Lamberth is a web developer and graphic designer in Jacksonville, Florida. See web development, branding, logo design and animation projects."
+	schema={[website, person]}
+/>
+
 <svelte:head>
-	<meta
-		name="description"
-		content="Explore Chris Lamberth's creative portfolio, featuring cutting-edge graphic design and web development services. Discover bespoke solutions in logo design, branding, and digital innovation, showcased through diverse client projects. Connect now for transformative design experiences."
+	<link
+		rel="preload"
+		as="image"
+		type="image/webp"
+		href="/images/headshot/bg-800.webp"
+		fetchpriority="high"
 	/>
 </svelte:head>
 
@@ -22,14 +33,7 @@
 	<div class="container">
 		<div class="txt">
 			<h2 class="section-headline">some work</h2>
-			<a class="line" href="./work"
-				>more of it <object
-					class="arrow"
-					data="/images/arrow.svg"
-					type="image/svg+xml"
-					aria-label="arrow"
-				></object>
-			</a>
+			<a class="line" href="/work">more of it <span class="arrow"></span></a>
 		</div>
 		{#if posts?.length}
 			<Feed {posts} limit={6} />
@@ -46,13 +50,11 @@
 		<div class="group">
 			<div class="insta">
 				<h2 class="section-headline">insta feed</h2>
-				{#await instaPosts then posts}
-					{#if posts?.length}
-						<InstaFeed instaPosts={posts} limit={4} />
-					{:else if !posts}
-						<p>Instagram feed is temporarily unavailable.</p>
-					{/if}
-				{/await}
+				{#if instaPosts?.length}
+					<InstaFeed {instaPosts} limit={4} />
+				{:else if !instaPosts}
+					<p>Instagram feed is temporarily unavailable.</p>
+				{/if}
 			</div>
 			<div class="form">
 				<Contact />
@@ -80,6 +82,8 @@
 		margin: 0 0 var(--headline-pad) 0;
 	}
 	.feed .txt a {
+		display: inline-block;
+		min-height: 24px;
 		font-family: var(--display);
 		color: var(--txt-color);
 		text-decoration: none;
@@ -134,10 +138,5 @@
 		.form {
 			margin: 0 0 2rem 0;
 		}
-	}
-
-	/* dark mode */
-	:global([data-theme='dark']) .arrow {
-		filter: invert();
 	}
 </style>

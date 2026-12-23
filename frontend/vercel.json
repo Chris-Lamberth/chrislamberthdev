@@ -1,0 +1,32 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"redirects": [
+		{
+			"source": "/docs/resume.pdf",
+			"destination": "/docs/chris-lamberth-resume.pdf",
+			"permanent": true
+		}
+	],
+	"headers": [
+		{
+			"source": "/(.*)",
+			"headers": [
+				{ "key": "X-Content-Type-Options", "value": "nosniff" },
+				{ "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+				{ "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+				{ "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" },
+				{ "key": "Permissions-Policy", "value": "camera=(), geolocation=(), microphone=()" }
+			]
+		},
+		{
+			"source": "/banner-ads/(.*)",
+			"headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+		},
+		{
+			"source": "/images/(.*)",
+			"headers": [
+				{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+			]
+		}
+	]
+}

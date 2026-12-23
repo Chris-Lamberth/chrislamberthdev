@@ -7,16 +7,16 @@ const client = createClient({ ...config, token: SANITY_TOKEN, perspective: 'publ
 
 const featuredPostsQuery = defineQuery(`*[_type == "post" && defined(slug.current)]
 	| order(publishedAt desc, _id asc)[0...6]{
-		_id, title, mainImage, "categories": categories[]->{title}, slug
+		_id, _updatedAt, title, mainImage, "categories": categories[]->{title}, slug
 	}`);
 
 const postsQuery = defineQuery(`*[_type == "post" && defined(slug.current)]
 	| order(publishedAt desc, _id asc){
-		_id, title, mainImage, "categories": categories[]->{title}, slug
+		_id, _updatedAt, title, mainImage, "categories": categories[]->{title}, slug
 	}`);
 
 const postQuery = defineQuery(`*[_type == "post" && slug.current == $slug][0]{
-	_id, title, mainImage, altHeaderImage, "categories": categories[]->{title},
+	_id, _updatedAt, title, slug, mainImage, altHeaderImage, "categories": categories[]->{title},
 	body, additionalImages, websiteLink, adSets,
 	"previousSlug": *[
 		_type == "post" && defined(slug.current) && (
