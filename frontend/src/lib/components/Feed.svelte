@@ -1,5 +1,7 @@
 <script>
 	import SanityImage from './SanityImage.svelte';
+	import { categoryTitles } from '#lib/site.js';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly, fade } from 'svelte/transition';
 	/** @typedef {import('#lib/sanity.types.ts').PostsQueryResult[number]} Post */
 	/**
@@ -7,78 +9,83 @@
 	 * @property {Post[]} [posts]
 	 * @property {number} [limit]
 	 * @property {boolean} [showFilter]
+	 * @property {'h2' | 'h3'} [heading]
 	 */
 
 	/** @type {Props} */
-	let { posts = [], limit = posts.length, showFilter = false } = $props();
+	let { posts = [], limit = posts.length, showFilter = false, heading = 'h3' } = $props();
 
 	/** @param {number} ratio */
 	function cardSizes(ratio) {
 		return `(max-width: 600px) max(calc(100vw - 60px), calc(min(15rem, 200px) * ${ratio})), max(calc((min(100vw - 60px, 850px) - 4rem) / 3), calc(min(15vw, 200px) * ${ratio}))`;
 	}
 
-	/** @param {Post} post */
-	function categoryTitles(post) {
-		return (post.categories ?? []).flatMap((category) => (category?.title ? [category.title] : []));
-	}
-
-	let categories = $derived([...new Set(posts.flatMap(categoryTitles))]);
+	let categories = $derived([...new Set(posts.flatMap((post) => categoryTitles(post.categories)))]);
 
 	let selectedCategory = $state('all');
 	let dropdownOpen = $state(false);
+	/** @type {HTMLDivElement | undefined} */
+	let filter = $state();
+	/** @type {HTMLButtonElement | undefined} */
+	let filterButton = $state();
 
 	/** @param {string} category */
 	function selectCategory(category) {
 		selectedCategory = category;
 		dropdownOpen = false;
+		filterButton?.focus();
+	}
+
+	/** @param {KeyboardEvent} event */
+	function closeOnEscape(event) {
+		if (event.key !== 'Escape' || !dropdownOpen) return;
+		dropdownOpen = false;
+		filterButton?.focus();
+	}
+
+	/** @param {EventTarget | null} target */
+	function closeFromOutside(target) {
+		if (dropdownOpen && target instanceof Node && !filter?.contains(target)) dropdownOpen = false;
 	}
 
 	let filteredPosts = $derived(
 		selectedCategory === 'all'
 			? posts
-			: posts.filter((post) => categoryTitles(post).includes(selectedCategory))
+			: posts.filter((post) => categoryTitles(post.categories).includes(selectedCategory))
 	);
 </script>
 
+<svelte:window
+	onpointerdown={(event) => closeFromOutside(event.target)}
+	onfocusin={(event) => closeFromOutside(event.target)}
+/>
+
 {#if showFilter}
-	<div class="filter-wrapper">
-		<div class="filter">
-			<div
-				aria-label="Filter by category"
-				role="button"
-				tabindex="-1"
-				class="dropdown {dropdownOpen ? 'active' : ''}"
-				onkeydown={(e) => e.key === 'Escape' && (dropdownOpen = false)}
+	<search class="filter-wrapper">
+		<div class="filter" bind:this={filter}>
+			<button
+				type="button"
+				class="filter-btn"
+				class:active={dropdownOpen}
+				aria-expanded={dropdownOpen}
+				aria-controls="category-filter"
+				bind:this={filterButton}
+				onclick={() => (dropdownOpen = !dropdownOpen)}
+				onkeydown={closeOnEscape}
 			>
-				<button
-					aria-label="Filter"
-					class="filter-btn"
-					onclick={() => (dropdownOpen = !dropdownOpen)}
-				>
-					{selectedCategory}
-				</button>
+				<span class="hidden">Filter by category:</span>
+				{selectedCategory}
+			</button>
+			<div id="category-filter">
 				{#if dropdownOpen}
 					<div class="dropdown-menu" out:fade={{ duration: 100 }}>
-						<button
-							class="item"
-							tabindex="0"
-							onkeydown={(e) => {
-								if (e.key === 'Enter') selectCategory('all');
-								if (e.key === 'Escape') dropdownOpen = false;
-							}}
-							onclick={() => selectCategory('all')}
-						>
-							all
-						</button>
-						{#each categories as category (category)}
+						{#each ['all', ...categories] as category (category)}
 							<button
+								type="button"
 								class="item"
-								tabindex="0"
+								aria-pressed={category === selectedCategory}
 								onclick={() => selectCategory(category)}
-								onkeydown={(e) => {
-									if (e.key === 'Enter') selectCategory(category);
-									if (e.key === 'Escape') dropdownOpen = false;
-								}}
+								onkeydown={closeOnEscape}
 							>
 								{category}
 							</button>
@@ -87,47 +94,60 @@
 				{/if}
 			</div>
 		</div>
-	</div>
+		<p class="hidden" role="status">
+			{selectedCategory === 'all' ? '' : `${filteredPosts.length} projects in ${selectedCategory}`}
+		</p>
+	</search>
 {/if}
 
-<div class="group">
+<ul class="group" role="list">
 	{#each filteredPosts.slice(0, limit) as post, index (post._id)}
 		{@const slug = post.slug?.current}
 		{#if slug}
-			<a
-				href={`/work/${encodeURIComponent(slug)}`}
-				in:fly={{ duration: 100, y: 50, delay: (index + 1) * 30 }}
-			>
-				<div class="img border-1">
-					{#if post.mainImage?.asset}
-						<SanityImage
-							image={post.mainImage}
-							alt=""
-							cover
-							poster
-							priority={index === 0}
-							sizes={cardSizes}
-						/>
-					{/if}
-				</div>
-				<div class="txt">
-					<h3>{post.title}</h3>
-					{#if categoryTitles(post).length}
-						<p class="categories">
-							{categoryTitles(post).join(', ')}
-						</p>
-					{/if}
-				</div>
-			</a>
+			<li>
+				<a
+					href={`/work/${encodeURIComponent(slug)}`}
+					in:fly={{
+						duration: 100,
+						y: prefersReducedMotion.current ? 0 : 50,
+						delay: (index + 1) * 30
+					}}
+				>
+					<div class="img border-1">
+						{#if post.mainImage?.asset}
+							<SanityImage
+								image={post.mainImage}
+								alt=""
+								cover
+								poster
+								priority={index === 0}
+								sizes={cardSizes}
+							/>
+						{/if}
+					</div>
+					<div class="txt">
+						<svelte:element this={heading} class="title">{post.title}</svelte:element>
+						{#if categoryTitles(post.categories).length}
+							<p class="categories">
+								{categoryTitles(post.categories).join(', ')}
+							</p>
+						{/if}
+					</div>
+				</a>
+			</li>
 		{/if}
 	{/each}
-</div>
+</ul>
 
 <style>
 	.group {
 		display: grid;
 		grid-template-columns: 1fr 1fr 1fr;
 		grid-gap: 2rem;
+		list-style: none;
+	}
+	li {
+		display: contents;
 	}
 	.img {
 		height: 15vw;
@@ -145,20 +165,19 @@
 	a {
 		text-decoration: none;
 		color: var(--txt-color);
-		outline: none;
+		outline-color: transparent;
 	}
 	a:hover .img {
 		box-shadow:
 			0 0 0 2px var(--bg-color),
 			0 0 0 4px var(--txt-color);
 	}
-	a:focus .img {
-		outline: none;
+	a:focus-visible .img {
 		box-shadow:
 			0 0 0 2px var(--bg-color),
 			0 0 0 4px var(--txt-color);
 	}
-	h3 {
+	.title {
 		font-size: 1rem;
 		font-weight: 600;
 		letter-spacing: 0.02em;
@@ -205,7 +224,7 @@
 		transition: scale 0.2s ease;
 	}
 
-	.filter:has(:global(.active))::after {
+	.filter:has(.active)::after {
 		scale: 1;
 	}
 
@@ -217,6 +236,7 @@
 	.filter-btn {
 		background: transparent;
 		border: none;
+		color: #000;
 		font-family: var(--body);
 		font-size: 1rem;
 		-webkit-appearance: none;
@@ -229,7 +249,6 @@
 		text-align: right;
 		padding: 0 2rem 0 0;
 		cursor: pointer;
-		outline: none;
 		z-index: 12;
 		position: relative;
 		transition: background 0.1s ease;
@@ -274,9 +293,10 @@
 		margin: 0 0 0.7rem 0;
 	}
 	.dropdown-menu .item:hover,
-	.dropdown-menu .item:focus-within {
+	.dropdown-menu .item:focus-visible,
+	.dropdown-menu .item[aria-pressed='true'] {
 		color: var(--color-accent);
-		outline: none;
+		outline-color: var(--color-accent);
 		scale: 1.05;
 	}
 
@@ -288,7 +308,7 @@
 	:global([data-theme='dark']) .dropdown-menu {
 		border: var(--color-accent) 1px solid;
 	}
-	:global([data-theme='dark']) .filter .active .filter-btn {
+	:global([data-theme='dark']) .filter .filter-btn.active {
 		color: #000;
 		filter: none;
 	}
@@ -296,7 +316,7 @@
 		color: #fff;
 		filter: none;
 	}
-	:global([data-theme='dark']) .filter:hover .active .filter-btn {
+	:global([data-theme='dark']) .filter:hover .filter-btn.active {
 		color: #000;
 	}
 </style>

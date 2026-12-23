@@ -1,14 +1,15 @@
 <script>
-	let currentYear = new Date().getFullYear();
 	import { fade } from 'svelte/transition';
+	import Seo from '#lib/components/Seo.svelte';
+	import { absoluteUrl, person } from '#lib/site.js';
 </script>
 
-<svelte:head>
-	<meta
-		name="description"
-		content="Uncover the detailed resume of Chris Lamberth, showcasing his multifaceted career as a Web Developer and Graphic Designer. This page highlights his robust professional background, education, and a wide range of technical and creative skills. Ideal for those seeking to understand Chris's expertise and career trajectory in depth."
-	/>
-</svelte:head>
+<Seo
+	title="Resume, Senior Web Developer"
+	description="Resume of Chris Lamberth, Senior Web Developer at Dalton Agency. Experience since 2012, with HTML, CSS, JavaScript, PHP, WordPress and SvelteKit."
+	type="profile"
+	schema={[{ '@type': 'WebPage', url: absoluteUrl('/resume'), mainEntity: person }]}
+/>
 
 <h1 class="hidden">Chris Lamberth's Resume - Web Developer & Graphic Designer</h1>
 <div class="container" in:fade={{ duration: 200 }} out:fade={{ duration: 50 }}>
@@ -35,54 +36,55 @@
 				</section>
 				<section>
 					<h2 class="hl_sm">Web Skills</h2>
-					<p><strong>HTML, CSS, Javascript, PHP, Wordpress, Node, SvelteKit</strong></p>
+					<p><strong>HTML, CSS, JavaScript, PHP, WordPress, Node, SvelteKit</strong></p>
 				</section>
 			</div>
 			<div>
 				<section>
 					<h2 class="hl_sm">Experience</h2>
 					<div class="item">
-						<h3>2025 - {currentYear}</h3>
-						<h4>Dalton Agency</h4>
+						<p class="dates">2025 - present</p>
+						<h3>Dalton Agency</h3>
 						<p class="sub">Senior Web Developer</p>
 					</div>
 					<div class="item">
-						<h3>2019 - 2025</h3>
-						<h4>Dalton Agency</h4>
+						<p class="dates">2019 - 2025</p>
+						<h3>Dalton Agency</h3>
 						<p class="sub">Web Developer</p>
 					</div>
 					<div class="item">
-						<h3>2018 - 2019</h3>
-						<h4>Bluwave Productions</h4>
+						<p class="dates">2018 - 2019</p>
+						<h3>Bluwave Productions</h3>
 						<p class="sub">Operations Coordinator, Graphic Designer</p>
 					</div>
 					<div class="item">
-						<h3>2016 - 2018</h3>
-						<h4>Bluwave Productions</h4>
-						<p class="sub">Digital Production Coorinator</p>
+						<p class="dates">2016 - 2018</p>
+						<h3>Bluwave Productions</h3>
+						<p class="sub">Digital Production Coordinator</p>
 					</div>
 					<div class="item">
-						<h3>2013 - 2016</h3>
-						<h4>Bluwave Productions</h4>
+						<p class="dates">2013 - 2016</p>
+						<h3>Bluwave Productions</h3>
 						<p class="sub">Assistant Digital Production Manager</p>
 					</div>
 					<div class="item">
-						<h3>2012 - 2013</h3>
-						<h4>Bluwave Productions</h4>
+						<p class="dates">2012 - 2013</p>
+						<h3>Bluwave Productions</h3>
 						<p class="sub">Web Producer</p>
 					</div>
 				</section>
 				<section>
 					<h2 class="hl_sm">Education</h2>
 					<div class="item">
-						<h3>2008 - 2011</h3>
-						<h4>Art Institute of Jacksonville</h4>
+						<p class="dates">2008 - 2011</p>
+						<h3>Art Institute of Jacksonville</h3>
 						<p class="sub">BA, Graphic Design</p>
 					</div>
 				</section>
 				<a href="/docs/chris-lamberth-resume.pdf" download class="btn download">
 					Download PDF
 					<svg
+						aria-hidden="true"
 						xmlns="http://www.w3.org/2000/svg"
 						viewBox="0 0 24 24"
 						fill="none"
@@ -107,11 +109,6 @@
 		margin: 0 0 7rem 0;
 		color: var(--txt-color);
 	}
-	h1 {
-		font-family: var(--display);
-		font-size: 2.4rem;
-		margin: 0 0 0.1em 0;
-	}
 	h2 {
 		margin: 0 0 1em 0;
 	}
@@ -135,7 +132,6 @@
 		border: 1px solid var(--txt-color);
 		letter-spacing: unset;
 		line-height: 1;
-		outline: none;
 		width: fit-content;
 	}
 	.download svg {
@@ -172,12 +168,14 @@
 	.item:not(:last-child) {
 		margin: 0 0 1.2rem 0;
 	}
-	h3 {
+	.dates {
 		font-family: var(--display);
 		font-size: 0.8rem;
+		font-weight: 700;
 		letter-spacing: 0.05em;
+		line-height: normal;
 	}
-	h4 {
+	h3 {
 		font-size: 1.2rem;
 		font-weight: 600;
 	}

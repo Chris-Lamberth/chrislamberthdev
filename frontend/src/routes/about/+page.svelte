@@ -1,23 +1,30 @@
 <script>
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
 	import LoopVideo from '#lib/components/LoopVideo.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { absoluteUrl, person } from '#lib/site.js';
+
+	/** @param {number} x */
+	const slide = (x) => (prefersReducedMotion.current ? 0 : x);
 </script>
 
-<svelte:head>
-	<meta
-		name="description"
-		content="Discover the creative world of Chris Lamberth, a Graphic Designer and Web Developer with a unique blend of artistic flair and technical expertise. Learn about his inspiring journey from Memphis to Jacksonville, and how his passion and experiences shape his innovative design and development projects."
-	/>
-</svelte:head>
+<Seo
+	title="About, Web Developer & Graphic Designer"
+	description="Meet Chris Lamberth, a web developer and graphic designer in Jacksonville, Florida, and Senior Web Developer at Dalton Agency."
+	type="profile"
+	schema={[{ '@type': 'ProfilePage', url: absoluteUrl('/about'), mainEntity: person }]}
+/>
 
+<h1 class="hidden">About Chris Lamberth</h1>
 <div class="container" in:fade={{ duration: 200, delay: 50 }} out:fade={{ duration: 50 }}>
 	<article>
 		<div class="group restaurant">
-			<div class="img" in:fly={{ duration: 300, delay: 50, x: 30 }}>
-				<img src="/images/restaurant.webp" alt="Chris at a restaurant" />
+			<div class="img" in:fly={{ duration: 300, delay: 50, x: slide(30) }}>
+				<img src="/images/restaurant.webp" alt="Chris at a restaurant" width="500" height="532" />
 			</div>
 			<div class="txt">
-				<h2 in:fly={{ duration: 300, delay: 50, x: 30 }}>Hi there! I'm&nbsp;Chris.</h2>
+				<h2 in:fly={{ duration: 300, delay: 50, x: slide(30) }}>Hi there! I'm&nbsp;Chris.</h2>
 				<p>
 					Hailing from the vibrant streets of Memphis, TN, and now rooted in the eclectic vibes of
 					Jacksonville, FL.🌴 My journey has taken me through the sunny shores of California, the
@@ -35,8 +42,13 @@
 			development.
 		</p>
 		<div class="group working">
-			<div class="img" in:fly={{ duration: 300, delay: 60, x: -30 }}>
-				<img src="/images/working.webp" alt="Chris working at computer" />
+			<div class="img" in:fly={{ duration: 300, delay: 60, x: slide(-30) }}>
+				<img
+					src="/images/working.webp"
+					alt="Chris working at a computer"
+					width="1000"
+					height="561"
+				/>
 			</div>
 			<div class="txt">
 				<p>
@@ -58,7 +70,13 @@
 
 		<div class="group painting">
 			<div class="img">
-				<img src="/images/painting.webp" alt="Chris painting" />
+				<img
+					src="/images/painting.webp"
+					alt="Chris painting"
+					width="1000"
+					height="1328"
+					loading="lazy"
+				/>
 			</div>
 			<div class="txt">
 				<p>
@@ -86,16 +104,26 @@
 					src="/images/mogley.mp4"
 					poster="/images/mogley-poster.webp"
 					label="Mogley spinning"
+					width={640}
+					height={360}
 				/>
 			</div>
 			<div class="img">
-				<img src="/images/chrisandbrittany.webp" alt="Chris & Brittany" />
+				<img
+					src="/images/chrisandbrittany.webp"
+					alt="Chris and Brittany"
+					width="1000"
+					height="750"
+					loading="lazy"
+				/>
 			</div>
 			<div class="img">
 				<LoopVideo
 					src="/images/little.mp4"
 					poster="/images/little-poster.webp"
 					label="Little digging"
+					width={640}
+					height={360}
 				/>
 			</div>
 		</div>

@@ -196,6 +196,36 @@ export type Post = {
   websiteLink?: string;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?: "active" | "archiving" | "unarchiving" | "archived" | "published" | "publishing" | "scheduled" | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -293,13 +323,14 @@ export type Geopoint = {
   alt?: number;
 };
 
-export type AllSanitySchemaTypes = SanityImageAssetReference | ImageWithColumns | InstaFeed | SanityImageCrop | SanityImageHotspot | BlockContent | Category | Author | Slug | CategoryReference | Post | SanityImagePaletteSwatch | SanityImagePalette | SanityImageDimensions | SanityImageMetadata | SanityFileAsset | SanityAssetSourceData | SanityImageAsset | Geopoint;
+export type AllSanitySchemaTypes = SanityImageAssetReference | ImageWithColumns | InstaFeed | SanityImageCrop | SanityImageHotspot | BlockContent | Category | Author | Slug | CategoryReference | Post | SanityReleaseMetadata | SystemRelease | SanityImagePaletteSwatch | SanityImagePalette | SanityImageDimensions | SanityImageMetadata | SanityFileAsset | SanityAssetSourceData | SanityImageAsset | Geopoint;
 
 // Source: ../frontend/src/lib/server/sanity.ts
 // Variable: featuredPostsQuery
-// Query: *[_type == "post" && defined(slug.current)]	| order(publishedAt desc, _id asc)[0...6]{		_id, title, mainImage, "categories": categories[]->{title}, slug	}
+// Query: *[_type == "post" && defined(slug.current)]	| order(publishedAt desc, _id asc)[0...6]{		_id, _updatedAt, title, mainImage, "categories": categories[]->{title}, slug	}
 export type FeaturedPostsQueryResult = Array<{
   _id: string;
+  _updatedAt: string;
   title: string | null;
   mainImage: {
     asset?: SanityImageAssetReference;
@@ -311,14 +342,19 @@ export type FeaturedPostsQueryResult = Array<{
   categories: Array<{
     title: string | null;
   }> | null;
-  slug: Slug | null;
+  slug: {
+    _type: "slug";
+    current: string;
+    source?: string;
+  };
 }>;
 
 // Source: ../frontend/src/lib/server/sanity.ts
 // Variable: postsQuery
-// Query: *[_type == "post" && defined(slug.current)]	| order(publishedAt desc, _id asc){		_id, title, mainImage, "categories": categories[]->{title}, slug	}
+// Query: *[_type == "post" && defined(slug.current)]	| order(publishedAt desc, _id asc){		_id, _updatedAt, title, mainImage, "categories": categories[]->{title}, slug	}
 export type PostsQueryResult = Array<{
   _id: string;
+  _updatedAt: string;
   title: string | null;
   mainImage: {
     asset?: SanityImageAssetReference;
@@ -330,15 +366,21 @@ export type PostsQueryResult = Array<{
   categories: Array<{
     title: string | null;
   }> | null;
-  slug: Slug | null;
+  slug: {
+    _type: "slug";
+    current: string;
+    source?: string;
+  };
 }>;
 
 // Source: ../frontend/src/lib/server/sanity.ts
 // Variable: postQuery
-// Query: *[_type == "post" && slug.current == $slug][0]{	_id, title, mainImage, altHeaderImage, "categories": categories[]->{title},	body, additionalImages, websiteLink, adSets,	"previousSlug": *[		_type == "post" && defined(slug.current) && (			coalesce(publishedAt, "") > coalesce(^.publishedAt, "") ||			(coalesce(publishedAt, "") == coalesce(^.publishedAt, "") && _id < ^._id)		)	] | order(publishedAt asc, _id desc)[0].slug.current,	"nextSlug": *[		_type == "post" && defined(slug.current) && (			coalesce(publishedAt, "") < coalesce(^.publishedAt, "") ||			(coalesce(publishedAt, "") == coalesce(^.publishedAt, "") && _id > ^._id)		)	] | order(publishedAt desc, _id asc)[0].slug.current}
+// Query: *[_type == "post" && slug.current == $slug][0]{	_id, _updatedAt, title, slug, mainImage, altHeaderImage, "categories": categories[]->{title},	body, additionalImages, websiteLink, adSets,	"previousSlug": *[		_type == "post" && defined(slug.current) && (			coalesce(publishedAt, "") > coalesce(^.publishedAt, "") ||			(coalesce(publishedAt, "") == coalesce(^.publishedAt, "") && _id < ^._id)		)	] | order(publishedAt asc, _id desc)[0].slug.current,	"nextSlug": *[		_type == "post" && defined(slug.current) && (			coalesce(publishedAt, "") < coalesce(^.publishedAt, "") ||			(coalesce(publishedAt, "") == coalesce(^.publishedAt, "") && _id > ^._id)		)	] | order(publishedAt desc, _id asc)[0].slug.current}
 export type PostQueryResult = {
   _id: string;
+  _updatedAt: string;
   title: string | null;
+  slug: Slug | null;
   mainImage: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -394,9 +436,9 @@ export type InstagramQueryResult = Array<{
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    "*[_type == \"post\" && defined(slug.current)]\n\t| order(publishedAt desc, _id asc)[0...6]{\n\t\t_id, title, mainImage, \"categories\": categories[]->{title}, slug\n\t}": FeaturedPostsQueryResult;
-    "*[_type == \"post\" && defined(slug.current)]\n\t| order(publishedAt desc, _id asc){\n\t\t_id, title, mainImage, \"categories\": categories[]->{title}, slug\n\t}": PostsQueryResult;
-    "*[_type == \"post\" && slug.current == $slug][0]{\n\t_id, title, mainImage, altHeaderImage, \"categories\": categories[]->{title},\n\tbody, additionalImages, websiteLink, adSets,\n\t\"previousSlug\": *[\n\t\t_type == \"post\" && defined(slug.current) && (\n\t\t\tcoalesce(publishedAt, \"\") > coalesce(^.publishedAt, \"\") ||\n\t\t\t(coalesce(publishedAt, \"\") == coalesce(^.publishedAt, \"\") && _id < ^._id)\n\t\t)\n\t] | order(publishedAt asc, _id desc)[0].slug.current,\n\t\"nextSlug\": *[\n\t\t_type == \"post\" && defined(slug.current) && (\n\t\t\tcoalesce(publishedAt, \"\") < coalesce(^.publishedAt, \"\") ||\n\t\t\t(coalesce(publishedAt, \"\") == coalesce(^.publishedAt, \"\") && _id > ^._id)\n\t\t)\n\t] | order(publishedAt desc, _id asc)[0].slug.current\n}": PostQueryResult;
+    "*[_type == \"post\" && defined(slug.current)]\n\t| order(publishedAt desc, _id asc)[0...6]{\n\t\t_id, _updatedAt, title, mainImage, \"categories\": categories[]->{title}, slug\n\t}": FeaturedPostsQueryResult;
+    "*[_type == \"post\" && defined(slug.current)]\n\t| order(publishedAt desc, _id asc){\n\t\t_id, _updatedAt, title, mainImage, \"categories\": categories[]->{title}, slug\n\t}": PostsQueryResult;
+    "*[_type == \"post\" && slug.current == $slug][0]{\n\t_id, _updatedAt, title, slug, mainImage, altHeaderImage, \"categories\": categories[]->{title},\n\tbody, additionalImages, websiteLink, adSets,\n\t\"previousSlug\": *[\n\t\t_type == \"post\" && defined(slug.current) && (\n\t\t\tcoalesce(publishedAt, \"\") > coalesce(^.publishedAt, \"\") ||\n\t\t\t(coalesce(publishedAt, \"\") == coalesce(^.publishedAt, \"\") && _id < ^._id)\n\t\t)\n\t] | order(publishedAt asc, _id desc)[0].slug.current,\n\t\"nextSlug\": *[\n\t\t_type == \"post\" && defined(slug.current) && (\n\t\t\tcoalesce(publishedAt, \"\") < coalesce(^.publishedAt, \"\") ||\n\t\t\t(coalesce(publishedAt, \"\") == coalesce(^.publishedAt, \"\") && _id > ^._id)\n\t\t)\n\t] | order(publishedAt desc, _id asc)[0].slug.current\n}": PostQueryResult;
     "*[\n\t_type == \"instaFeed\" && defined(postImage.asset) && defined(postURLs)\n]{\n\t_id, name, postURLs, postImage\n}": InstagramQueryResult;
   }
 }

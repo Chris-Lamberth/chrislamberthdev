@@ -1,9 +1,19 @@
 <script>
+	import { page } from '$app/state';
 	import SanityImage from '#lib/components/SanityImage.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import PortableTextImage from '#lib/components/PortableTextImage.svelte';
 	import PortableTextLink from '#lib/components/PortableTextLink.svelte';
 	import { safeExternalUrl } from '#lib/links.js';
-	import { PortableText } from '@portabletext/svelte';
+	import { imgUrl } from '#lib/sanity.js';
+	import {
+		absoluteUrl,
+		categoryTitles,
+		personReference,
+		projectDescription,
+		projectTitle
+	} from '#lib/site.js';
+	import { PortableText, toPlainText } from '@portabletext/svelte';
 	import { fade } from 'svelte/transition';
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
@@ -13,25 +23,69 @@
 	/** @param {number} ratio */
 	const heroSizes = (ratio) => `max(min(100vw - 60px, 850px), calc(30rem * ${ratio}))`;
 	let headerImage = $derived(data.altHeaderImage?.asset ? data.altHeaderImage : data.mainImage);
-	let categories = $derived(
-		(data.categories ?? []).flatMap((category) => (category?.title ? [category.title] : []))
-	);
+	let title = $derived(data.title ?? 'Project');
+	let categories = $derived(categoryTitles(data.categories));
 	let bannerSets = $derived(
 		(data.adSets ?? []).filter((set) => /^[a-zA-Z0-9_-]+$/.test(set?.name ?? ''))
 	);
 	let websiteUrl = $derived(
 		safeExternalUrl(data.websiteLink, ['https:', 'http:', 'mailto:', 'tel:'])
 	);
+
+	/** Uses the project write-up when there is one, cut at a word boundary. */
+	let description = $derived.by(() => {
+		const text = data.body ? toPlainText(data.body).replace(/\s+/g, ' ').trim() : '';
+		if (!text) return projectDescription(title, categories);
+		return text.length <= 155 ? text : `${text.slice(0, 154).replace(/\s+\S*$/, '')}…`;
+	});
+	let shareImage = $derived(
+		data.mainImage?.asset
+			? {
+					url: imgUrl(data.mainImage).width(1200).height(630).fit('crop').format('jpg').url(),
+					alt: `${title} project by Chris Lamberth`
+				}
+			: undefined
+	);
+	let schema = $derived.by(() => {
+		const url = absoluteUrl(page.url.pathname);
+		return [
+			{
+				'@type': 'CreativeWork',
+				'@id': `${url}#project`,
+				name: title,
+				description,
+				url,
+				image: shareImage?.url,
+				keywords: categories.join(', ') || undefined,
+				dateModified: data._updatedAt,
+				creator: personReference
+			},
+			{
+				'@type': 'BreadcrumbList',
+				itemListElement: [
+					{ '@type': 'ListItem', position: 1, name: 'Work', item: absoluteUrl('/work') },
+					{ '@type': 'ListItem', position: 2, name: title, item: url }
+				]
+			}
+		];
+	});
 </script>
 
-<h1 class="hidden">{data.title}</h1>
+<Seo
+	title={projectTitle(title, categories)}
+	{description}
+	image={shareImage}
+	type="article"
+	{schema}
+/>
+
 <div class="post" in:fade={{ duration: 100, delay: 50 }} out:fade={{ duration: 50 }}>
 	<div class="container">
 		<section class="info">
-			<h2 class="hl_sm">client</h2>
-			<h3>{data.title}</h3>
-			<h2 class="hl_sm">services</h2>
+			<p class="hl_sm">client</p>
+			<h1>{title}</h1>
 			{#if categories.length}
+				<h2 class="hl_sm">services</h2>
 				<p>{categories.join(', ')}</p>
 			{/if}
 		</section>
@@ -39,7 +93,13 @@
 		<!-- Main Image -->
 		{#if headerImage?.asset}
 			<div class="main-image border-1">
-				<SanityImage image={headerImage} alt="" sizes={heroSizes} cover priority />
+				<SanityImage
+					image={headerImage}
+					alt={`${title} project`}
+					sizes={heroSizes}
+					cover
+					priority
+				/>
 			</div>
 		{/if}
 
@@ -61,7 +121,7 @@
 						<div class="img border-1" style="grid-column: span {columns}">
 							<SanityImage
 								{image}
-								alt={alt || 'Image'}
+								alt={alt || `${title} project, image ${i + 1}`}
 								sizes={`auto, ${contentSizes}`}
 								cover
 								respectCrop
@@ -85,8 +145,7 @@
 											loading="lazy"
 											sandbox=""
 											src={`/banner-ads/${adSet.name}/${size}/index.html`}
-											frameborder="0"
-											title={`${data.title} ${size} Banner Ad`}
+											title={`${title} ${size} banner ad`}
 										></iframe>
 									</div>
 								</div>
@@ -110,22 +169,20 @@
 <section class="post_nav" in:fade={{ duration: 100, delay: 50 }} out:fade={{ duration: 50 }}>
 	<div class="container">
 		<hr />
-		<nav>
+		<nav aria-label="Projects">
 			{#if data.previousSlug}
 				<div>
 					<a class="previous line" href={`/work/${encodeURIComponent(data.previousSlug)}`}>
-						<object class="arrow" data="/images/arrow.svg" type="image/svg+xml" aria-label="arrow"
-						></object>
+						<span class="arrow"></span>
 						previous
 					</a>
 				</div>
 			{:else}
 				<div>
-					<span class="previous line disabled">
-						<object class="arrow" data="/images/arrow.svg" type="image/svg+xml" aria-label="arrow"
-						></object>
+					<a class="previous line disabled" role="link" aria-disabled="true">
+						<span class="arrow"></span>
 						previous
-					</span>
+					</a>
 				</div>
 			{/if}
 			<div>
@@ -135,17 +192,15 @@
 				<div>
 					<a class="next line" href={`/work/${encodeURIComponent(data.nextSlug)}`}>
 						next
-						<object class="arrow" data="/images/arrow.svg" type="image/svg+xml" aria-label="arrow"
-						></object>
+						<span class="arrow"></span>
 					</a>
 				</div>
 			{:else}
 				<div>
-					<span class="next line disabled">
+					<a class="next line disabled" role="link" aria-disabled="true">
 						next
-						<object class="arrow" data="/images/arrow.svg" type="image/svg+xml" aria-label="arrow"
-						></object>
-					</span>
+						<span class="arrow"></span>
+					</a>
 				</div>
 			{/if}
 		</nav>
@@ -169,13 +224,14 @@
 	.rich_text {
 		margin: 0 0 var(--gutter) 0;
 	}
-	h2 {
+	.info .hl_sm {
 		margin: 0 0 0.5em 0;
 		color: var(--txt-color);
 	}
-	h3 {
+	h1 {
 		font-family: var(--display);
 		font-size: 1.8rem;
+		line-height: normal;
 		margin: 0 0 1em 0;
 		color: var(--txt-color);
 	}
@@ -248,7 +304,7 @@
 	.post_nav .arrow {
 		translate: 0 0.2rem;
 	}
-	.post_nav .previous object {
+	.post_nav .previous .arrow {
 		rotate: 180deg;
 	}
 
@@ -273,6 +329,9 @@
 	iframe {
 		width: 100%;
 		height: 100%;
+		border: 0;
+		/* Matches the ads, so dark mode doesn't paint an opaque canvas behind them */
+		color-scheme: light;
 		pointer-events: none;
 	}
 	[data-size='728x90'] {

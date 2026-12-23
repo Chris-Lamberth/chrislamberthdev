@@ -2,12 +2,17 @@
 	import { page } from '$app/state';
 </script>
 
+<svelte:head>
+	<title>{page.status} ⚡ Chris Lamberth</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
 <div class="container">
 	<div class="wrapper">
 		<div>
 			<p>error</p>
 			<h1>{page.status}</h1>
-			<h2>{page.error?.message}</h2>
+			<p class="message">{page.error?.message}</p>
 		</div>
 		<a href="/" class="btn">Home</a>
 	</div>
@@ -15,12 +20,11 @@
 
 <style>
 	h1,
-	h2,
 	p {
 		color: var(--txt-color);
 	}
-	h2 {
-		font-weight: 400;
+	.message {
+		font-size: 1.5em;
 		text-transform: lowercase;
 	}
 	.wrapper {

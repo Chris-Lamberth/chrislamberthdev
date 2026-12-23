@@ -42,6 +42,8 @@
 	let navOpen = $state(false);
 	/** @type {HTMLButtonElement | undefined} */
 	let navButton = $state();
+	/** @type {HTMLElement | undefined} */
+	let nav = $state();
 
 	// Function to toggle nav open state
 	function toggleNav() {
@@ -57,6 +59,13 @@
 		if (event.key !== 'Escape' || !navOpen) return;
 		navOpen = false;
 		navButton?.focus();
+	}
+
+	/** Closes the mobile menu when a tap or keyboard focus lands outside it. */
+	/** @param {EventTarget | null} target */
+	function closeFromOutside(target) {
+		if (!navOpen || !(target instanceof Node)) return;
+		if (!nav?.contains(target) && !navButton?.contains(target)) navOpen = false;
 	}
 
 	/** @type {import('#lib/theme.js').Theme} */
@@ -114,9 +123,14 @@
 	}
 </script>
 
-<svelte:window bind:innerWidth={windowWidth} onkeydown={closeOnEscape} />
+<svelte:window
+	bind:innerWidth={windowWidth}
+	onkeydown={closeOnEscape}
+	onpointerdown={(event) => closeFromOutside(event.target)}
+	onfocusin={(event) => closeFromOutside(event.target)}
+/>
 
-<div class="bar" class:int={isInteriorPage}>
+<header class="bar" class:int={isInteriorPage}>
 	<div class="container">
 		<div class="group">
 			<div class="wrapper">
@@ -129,6 +143,7 @@
 				<Headshot />
 			</div>
 			<button
+				type="button"
 				aria-label="Menu"
 				aria-controls="primary-navigation"
 				aria-expanded={navOpen}
@@ -140,47 +155,68 @@
 				<div></div>
 				<div></div>
 			</button>
-			<nav id="primary-navigation" aria-label="Primary" use:swipe class:mobile-state-open={navOpen}>
-				<a
-					class="line"
-					href="/"
-					onclick={() => (navOpen = false)}
-					class:activeHome={activeStates.home}
-					aria-current={activeStates.home ? 'page' : undefined}>home</a
+			<nav
+				id="primary-navigation"
+				aria-label="Primary"
+				bind:this={nav}
+				use:swipe
+				class:mobile-state-open={navOpen}
+			>
+				<ul>
+					<li>
+						<a
+							class="line"
+							href="/"
+							onclick={() => (navOpen = false)}
+							class:activeHome={activeStates.home}
+							aria-current={activeStates.home ? 'page' : undefined}>home</a
+						>
+					</li>
+					<li>
+						<a
+							class="line"
+							href="/about"
+							onclick={() => (navOpen = false)}
+							class:active={activeStates.about}
+							aria-current={activeStates.about ? 'page' : undefined}>about</a
+						>
+					</li>
+					<li>
+						<a
+							class="line"
+							href="/resume"
+							onclick={() => (navOpen = false)}
+							class:active={activeStates.resume}
+							aria-current={activeStates.resume ? 'page' : undefined}>resume</a
+						>
+					</li>
+					<li>
+						<a
+							class="line"
+							href="/work"
+							onclick={() => (navOpen = false)}
+							class:active={currentPath === '/work'}
+							aria-current={activeStates.work
+								? currentPath === '/work'
+									? 'page'
+									: 'true'
+								: undefined}>work</a
+						>
+					</li>
+				</ul>
+				<button
+					type="button"
+					title={`Switch to ${nextTheme} mode`}
+					aria-label={`Switch to ${nextTheme} mode`}
+					class="theme-toggle"
+					onclick={toggleTheme}
 				>
-				<a
-					class="line"
-					href="/about"
-					onclick={() => (navOpen = false)}
-					class:active={activeStates.about}
-					aria-current={activeStates.about ? 'page' : undefined}>about</a
-				>
-				<a
-					class="line"
-					href="/resume"
-					onclick={() => (navOpen = false)}
-					class:active={activeStates.resume}
-					aria-current={activeStates.resume ? 'page' : undefined}>resume</a
-				>
-				<a
-					class="line"
-					href="/work"
-					onclick={() => (navOpen = false)}
-					class:active={currentPath === '/work'}
-					aria-current={activeStates.work ? (currentPath === '/work' ? 'page' : 'true') : undefined}
-					>work</a
-				>
-				<button title="toggle light/dark mode" class="theme-toggle" onclick={toggleTheme}>
-					{#if $theme === 'light'}
-						<img src="/images/light.svg" alt="light mode" />
-					{:else}
-						<img src="/images/dark.svg" alt="dark mode" />
-					{/if}
+					<img src={`/images/${$theme}.svg`} alt="" width="24" height="24" />
 				</button>
 			</nav>
 		</div>
 	</div>
-</div>
+</header>
 
 <style>
 	.bar {
@@ -264,8 +300,15 @@
 		position: absolute;
 		inset: 1rem 0 auto auto;
 	}
+	ul {
+		display: contents;
+		list-style: none;
+	}
 	.bar.int a {
 		color: #fff;
+	}
+	.bar.int :is(a, button) {
+		outline-color: #fff;
 	}
 	a {
 		font-family: var(--display);
@@ -289,7 +332,7 @@
 	}
 	a.activeHome {
 		color: var(--txt-color);
-		opacity: 0.15;
+		opacity: 0.55;
 		pointer-events: none;
 	}
 	.nav_btn {
@@ -337,9 +380,6 @@
 	.nav_btn.close-state > div {
 		background: #f0f0f0;
 	}
-	.mobile-state-open {
-		translate: -100% 0;
-	}
 	.nav_btn:hover > div {
 		background: var(--color-accent);
 	}
@@ -352,7 +392,6 @@
 		display: flex;
 		justify-content: center;
 		align-items: center;
-		outline: none;
 		transition: scale 0.2s ease;
 	}
 	.theme-toggle:active {
@@ -435,30 +474,35 @@
 			text-align: left;
 		}
 		.name {
-			font-size: 8vw;
+			font-size: clamp(1.8rem, 8vw, 3rem);
 		}
 		.sub {
-			font-size: 3vw;
+			font-size: clamp(0.75rem, 3vw, 1.2rem);
 		}
 		.nav_btn {
 			display: flex;
 		}
 		nav {
+			/* Runs past the screen edge so the springy easing never shows a gap */
+			--overshoot: 4rem;
 			visibility: hidden;
 			flex-direction: column;
 			justify-content: center;
 			align-items: flex-start;
-			inset: 0 -32rem auto auto;
-			padding: var(--bar-height) 0 var(--bar-height) 4rem;
+			inset: 0 calc((var(--site-pad) + var(--overshoot)) * -1) auto auto;
+			translate: 100% 0;
+			padding: var(--bar-height) var(--overshoot) var(--bar-height) 4rem;
 			background: linear-gradient(170deg, #02242a 0%, #000 50%, #00221d 90%);
 			z-index: 50;
 			border-radius: 0 0 var(--radius) var(--radius);
-			transition: translate 0.26s var(--easing-1);
-			width: 100%;
-			max-width: 25rem;
+			transition:
+				translate 0.26s var(--easing-1),
+				visibility 0.26s;
+			width: calc(min(85vw, 25rem) + var(--overshoot));
 		}
 		nav.mobile-state-open {
 			visibility: visible;
+			translate: 0;
 		}
 		:global([data-theme='dark']) nav {
 			background: #000;
@@ -467,6 +511,7 @@
 		a {
 			font-size: 3rem;
 			color: #fff;
+			outline-color: #fff;
 		}
 		a.activeHome {
 			color: var(--color-accent);

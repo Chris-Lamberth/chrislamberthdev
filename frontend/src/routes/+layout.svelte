@@ -4,18 +4,18 @@
 	import '../global.css';
 	import Nav from '#lib/components/Nav.svelte';
 	import Footer from '#lib/components/Footer.svelte';
-	import { initializeTheme } from '#lib/theme.js';
+	import { followSystemTheme, initializeTheme } from '#lib/theme.js';
 
 	let { children } = $props();
 
 	let currentPath = $derived(page.url.pathname);
 	let isHome = $derived(currentPath === '/');
-	let pageName = $derived(page.url.pathname.split('/')[1]);
 	/** @type {HTMLDivElement | undefined} */
 	let background = $state();
 
 	// Initialize theme
 	initializeTheme();
+	onMount(followSystemTheme);
 
 	onMount(() => {
 		void import('@vercel/analytics').then(({ inject }) => {
@@ -26,8 +26,9 @@
 		});
 	});
 
-	// GSAP setup
+	// Browsers without CSS scroll-driven animations get the parallax from GSAP
 	onMount(() => {
+		if (CSS.supports('(animation-timeline: scroll()) and (animation-range: entry)')) return;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		let mounted = true;
 		/** @type {gsap.Context | undefined} */
@@ -61,12 +62,10 @@
 </script>
 
 <svelte:head>
-	<title
-		>{isHome ? 'Chris Lamberth ⚡ chrislamberth.dev' : `${pageName} ⚡ chrislamberth.dev`}</title
-	>
 	<meta name="theme-color" content="#00ffcc" />
 </svelte:head>
 
+<a class="hidden skip-link" href="#content">Skip to content</a>
 <div class="bg" bind:this={background}>
 	<div class="layer"></div>
 	<div class="layer"></div>
@@ -74,7 +73,7 @@
 </div>
 <div class="wrapper">
 	<Nav />
-	<main>
+	<main id="content" tabindex="-1">
 		<div class="spacer" class:int={!isHome}></div>
 		{@render children?.()}
 	</main>
@@ -89,6 +88,7 @@
 	main {
 		position: relative;
 		min-height: calc(100vh - 12.34rem);
+		outline: none;
 		transition: filter 0.26s ease;
 	}
 	.spacer {
@@ -122,13 +122,30 @@
 		inset: 0;
 		transition: opacity 0.1s linear;
 	}
+	@supports ((animation-timeline: scroll()) and (animation-range: entry)) {
+		@media (prefers-reduced-motion: no-preference) {
+			.layer {
+				animation: parallax ease-out both;
+				animation-timeline: scroll(root);
+				animation-range: 0 100vh;
+			}
+		}
+	}
+	@keyframes parallax {
+		to {
+			transform: translateY(var(--parallax));
+		}
+	}
 	.layer:nth-child(1) {
+		--parallax: -20%;
 		background: url('/images/layer3.svg') center top / cover no-repeat;
 	}
 	.layer:nth-child(2) {
+		--parallax: -40%;
 		background: url('/images/layer2.svg') center top / cover no-repeat;
 	}
 	.layer:nth-child(3) {
+		--parallax: -60%;
 		background: url('/images/layer1.svg') center top / cover no-repeat;
 	}
 

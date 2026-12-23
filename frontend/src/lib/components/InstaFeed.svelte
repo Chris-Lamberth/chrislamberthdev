@@ -158,8 +158,13 @@
 			data-batch={layer.id}
 			inert={layer.id !== active.id}
 		>
-			{#each layer.posts as post (post._id)}
-				<a aria-label="Instagram Post" href={post.url} target="_blank" rel="noopener noreferrer">
+			{#each layer.posts as post, index (post._id)}
+				<a
+					aria-label={`Instagram post ${index + 1} of ${layer.posts.length}`}
+					href={post.url}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
 					<div class="img border-1">
 						<SanityImage image={post.image} alt="" sizes={tileSizes} cover eager />
 					</div>
@@ -183,7 +188,7 @@
 		z-index: 1;
 	}
 	a {
-		outline: none;
+		outline-color: transparent;
 		opacity: 0;
 		transition: opacity 0.5s linear;
 	}
@@ -210,7 +215,7 @@
 		transition: box-shadow 0.1s ease-in-out;
 	}
 	a:hover .img,
-	a:focus .img {
+	a:focus-visible .img {
 		box-shadow:
 			0 0 0 2px var(--bg-color),
 			0 0 0 4px var(--txt-color);
