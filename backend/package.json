@@ -17,11 +17,11 @@
     "sanity"
   ],
   "dependencies": {
-    "@sanity/vision": "^6.23.0",
+    "@sanity/vision": "^6.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-is": "^19.3.1",
-    "sanity": "^6.23.0",
+    "sanity": "^6.28.2",
     "styled-components": "^6.6.0"
   },
   "devDependencies": {
@@ -42,10 +42,10 @@
   },
   "overrides": {
     "@oclif/core": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.22"
     },
     "eslint-plugin-jsx-a11y-x": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.22"
     },
     "@vercel/frameworks": {
       "js-yaml": "3.15.2",
