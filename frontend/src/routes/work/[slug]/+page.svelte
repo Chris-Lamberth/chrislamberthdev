@@ -222,7 +222,12 @@
 		margin: 0 0 var(--gutter) 0;
 	}
 	.rich_text {
-		margin: 0 0 var(--gutter) 0;
+		/* Sets the font here so 1ch is measured in the text's own font */
+		font-family: var(--body);
+		/* About 66 characters per line */
+		max-width: 55ch;
+		margin: clamp(2.5rem, 7vw, 4rem) auto;
+		text-wrap: pretty;
 	}
 	.info .hl_sm {
 		margin: 0 0 0.5em 0;
